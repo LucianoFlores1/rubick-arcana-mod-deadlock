@@ -18,7 +18,7 @@ def mix(a, b, w):
     o = {}
     for k in a: o[k] = slerp(a[k], b[k], w) if a[k].shape[-1] == 4 else a[k]*(1-w[:, None])+b[k]*w[:, None]
     return o
-HOV, BOB, IDLE = .11, .42, 'rbck_arc_idle'   # altura extra de la cadera (m) y cuanto se conserva del balanceo original
+HOV, BOB, IDLE = .05, .42, 'rbck_arc_idle'   # altura extra de la cadera (m) y cuanto se conserva del balanceo original
 Y0 = src.fk(*src.sample(IDLE, np.linspace(0, src.dur(IDLE), 40)))[0][:, src.idx['Root_0'], 1].mean()
 def soft(v, m): return m*np.tanh(v/m)
 def pose(anim, t, drift=True):
@@ -60,7 +60,7 @@ def run(clip, body, cape=None, legs=False, slide=0., dur=None):
                     q_ = c.par[j]; nm = c.names[j]; PN[:, j] = PN[:, q_]+qrot(QN[:, q_], T[:, j])
                     QN[:, j] = slerp(QN[:, q_], k['spine_1'], np.full(n, .4)) if (legs and b is not None and nm == 'spine_0') else k[nm] if nm in k else qmul(QN[:, q_], R[:, j])
                 W3['d'] = qmul(QN[:, s3], qinv(GB['spine_3'][1]))
-            d = W3['d']; r = COAT[b_]; w0 = warp(sb[r]); dq = qmul(d, cp['q_'+b_]); pt = PN[:, s3]+qrot(d, (w0-gb['spine_3'])+cp['p_'+b_]-(sb[r]-sb['Spine_3'])*K); QN[:, i] = qmul(dq, GB[b_][1]); PN[:, i] = pt+qrot(dq, np.repeat((gb[b_]-w0)[None], n, 0))
+            d = W3['d']; r = COAT[b_]; w0 = xf(r)(sb[r]); dq = qmul(d, cp['q_'+b_]); pt = PN[:, s3]+qrot(d, (w0-gb['spine_3'])+(cp['p_'+b_]-(sb[r]-sb['Spine_3'])*K)*CAPE_S); QN[:, i] = qmul(dq, GB[b_][1]); PN[:, i] = pt+qrot(dq, np.repeat((gb[b_]-w0)[None], n, 0))
     if b is not None and not legs:   # flota: solo se corrige si algo del cuerpo tocaria el piso
         lowest = np.min([PN[:, ci[j], 1]-m for j, m in (('ball_L', .07), ('ball_R', .07), ('ankle_L', .1), ('ankle_R', .1), ('leg_lower_L', .12), ('leg_lower_R', .12), ('hand_L', .1), ('hand_R', .1), ('head', .16))], 0)-Pp[:, rm, 1]
         dy = np.maximum(0, -lowest)

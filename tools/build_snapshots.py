@@ -16,7 +16,7 @@ for f in F:
     for c in range(4):
         for i in np.unique(sk['i'][:, c]):
             m = (sk['i'][:, c] == i) & (sk['w'][:, c] > 0)
-            if m.any() and L[i]: b = low[mname(L[i]).lower()]; o[m] += sk['w'][m, c, None]*xf(b)(q[m]); tot[m] += sk['w'][m, c]
+            if m.any() and L[i]: b = low[mname(L[i]).lower()]; o[m] += sk['w'][m, c, None]*xf(b, 'back')(q[m]); tot[m] += sk['w'][m, c]
     o /= tot[:, None]; dist = np.array([np.linalg.norm(V-p, axis=1).min() for p in o]); names = [MAP[low[mname(s).lower()]] if s else '' for s in L]
     raw = (o@G.T*IN).astype('<f4').tobytes()+d[12*n:]; snap = struct.pack('<I', len(raw) | 0x80000000)+raw
     data = kv4({'num_particles': n, 'attributes': [{'name': 'position', 'type': 'float3', 'data_offset': 0, 'data_size': 12*n}, {'name': 'skinning', 'type': 'skinning', 'data_offset': 12*n, 'data_size': 24*n}], 'string_list': names}, tmpl); assert KV3(data).ok

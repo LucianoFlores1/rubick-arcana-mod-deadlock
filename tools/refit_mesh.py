@@ -21,7 +21,7 @@ for fn, tag, lev in PARTS:
                     for c in range(4):
                         for j in np.unique(jo[:, c]):
                             m = (jo[:, c] == j) & (wt[:, c] > 0)
-                            if m.any(): b = low[J[j].lower()]; V[m] += wt[m, c, None]*xf(b)(q[m]); D[m, ni[MAP[b]]] += wt[m, c]
+                            if m.any(): b = low[J[j].lower()]; V[m] += wt[m, c, None]*xf(b, tag)(q[m]); D[m, ni[MAP[b]]] += wt[m, c]
                 P.append(V); U.append(acc(w, A['TEXCOORD_0']).astype(float)); W.append(D); off += len(q)
             F.append(acc(w, p['indices']).reshape(-1, 3).astype(int)[:, ::-1]+seen[k])
     P, U, W, F = map(np.vstack, (P, U, W, F)); y = P[:, 1]

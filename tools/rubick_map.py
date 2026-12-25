@@ -21,7 +21,13 @@ class MGlb(Glb):
 src = MGlb(A_+'/arcana.glb'); sinc = Glb(A_+'/sinclair.glb'); SB, GB = src.bind(), sinc.bind()
 sb = {k: v[0] for k, v in SB.items()}; gb = {k: v[0] for k, v in GB.items()}
 YS = np.array([0, .19, 1.40, 2.605, 3.49, 4.34, 4.78, 5.45, 7.]); YT = np.array([.081, .163, .735, 1.327, 1.655, 1.971, 2.145, 2.415, 3.05]); ZO = -.225
-def warp(p): p = np.asarray(p, float); return np.stack([p[..., 0]*K, np.interp(p[..., 1], YS, YT), p[..., 2]*K+ZO], -1)
+# tamano: el esqueleto no cambia (golpes y mira), se achica lo que tapa la camara, que va detras
+CAPE_S, CAPE_P = np.array([.48, .68, .48]), np.array([0, 1.93, -.22])   # escala de la capa y punto del que cuelga
+HEAD_S, HEAD_P = .85, np.array([0, 2.16, -.10]); TRAIN = (-.38, .45)       # cabeza; desde donde y cuanto se acorta la cola del faldon
+def warp(p):
+    p = np.asarray(p, float); z = p[..., 2]*K+ZO; z = np.where(z < TRAIN[0], TRAIN[0]+(z-TRAIN[0])*TRAIN[1], z); return np.stack([p[..., 0]*K, np.interp(p[..., 1], YS, YT), z], -1)
+def warp_cape(p): p = np.asarray(p, float); return CAPE_P+(np.stack([p[..., 0]*K, np.interp(p[..., 1], YS, YT), p[..., 2]*K+ZO], -1)-CAPE_P)*CAPE_S
+def warp_head(p): return HEAD_P+(warp(p)-HEAD_P)*HEAD_S
 def mat(q): return np.stack([qrot(q, e) for e in np.eye(3)], 1)
 def base(f, up): f = f/np.linalg.norm(f); x = np.cross(up, f); x /= np.linalg.norm(x); return np.stack([x, np.cross(f, x), f], 1)
 I = np.eye(3); ROT = {}; X = {}; TW = {}   # ROT: giro de la malla por hueso de Rubick; X: funcion de posicion
@@ -50,8 +56,14 @@ for s in 'LR':
 MAP.update({'LBRobe_R0C0': 'spine_3', 'RBRobe_R0C0': 'spine_3', 'LTabord_R1C0': 'tab_1_L', 'LTabord_R2C0': 'tab_2_L', 'RTabord_R1C0': 'tab_1_R'})
 for s in 'LR':   # mangas y cintas cuelgan del antebrazo: su malla gira con el
     for n in ('sleeve_0', 'sleeve_1', 'sleeve_end', 'sleeve_scarf_0', 'sleeve_scarf_1', 'sleeve_scarf_2', 'sleeve_scarf_end'): X[f'{n}_{s}'] = X[f'elbow_{s}']; ROT[f'{n}_{s}'] = ROT[f'elbow_{s}']
+    o_ = X[f'elbow_{s}'](sb[f'sleeve_scarf_0_{s}'])
+    for n in ('0', '1', '2', 'end'): X[f'sleeve_scarf_{n}_{s}'] = (lambda f, o: lambda p: o+(f(p)-o)*.5)(X[f'elbow_{s}'], o_)   # cintas a la mitad
     for n, a in (('index_2', 'wrist'), ('ring_1', 'wrist'), ('thumb_1', 'wrist')): X[f'{n}_{s}'] = X[f'{a}_{s}']; ROT[f'{n}_{s}'] = ROT[f'{a}_{s}']
-def xf(n): return X.get(n, warp)
+for s in 'LR':
+    for a in ('bot', 'top'):
+        for n in ('0', '1', '2', '3', 'end'): X[f'cape_{a}_{n}_{s}'] = warp_cape
+for n in ('Head_1', 'PonyTail0_0'): X[n] = warp_head
+def xf(n, part=''): return warp_cape if part == 'back' else X.get(n, warp)
 NEWP = ('cape_', 'sleeve_', 'scarf_', 'skirt_', 'collar_', 'tab_', 'pony_')
 NEW = {}   # huesos nuevos con fisica
 for n, t in MAP.items():
