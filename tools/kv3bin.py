@@ -7,8 +7,8 @@ class Num:
     __slots__ = ('v', 'b', 'o', 't')
     def __init__(s, v, b=None, o=0, t=0): s.v, s.b, s.o, s.t = v, b, o, t
 class Buf:
-    def __init__(s, data, n1, n2, n4, n8, start=0):
-        s.d = data; p = start; s.p = {1: p}; p += n1; p += -p % 2 if n2 else 0; s.p[2] = p; p += 2*n2; p += -p % 4 if n4 else 0; s.p[4] = p; p += 4*n4; p += -p % 8 if n8 else 0; s.p[8] = p; p += 8*n8; s.end = p; s.lim = {1: start+n1, 2: s.p[2]+2*n2, 4: s.p[4]+4*n4, 8: s.p[8]+8*n8}
+    def __init__(s, data, n1, n2, n4, n8, start=0, al=False):
+        s.d = data; p = start; s.p = {1: p}; p += n1; p += -p % 2 if n2 else 0; s.p[2] = p; p += 2*n2; p += -p % 4 if n4 else 0; s.p[4] = p; p += 4*n4; p += -p % 8 if n8 or al else 0; s.p[8] = p; p += 8*n8; s.end = p; s.lim = {1: start+n1, 2: s.p[2]+2*n2, 4: s.p[4]+4*n4, 8: s.p[8]+8*n8}
     def num(s, t): z = SZ[t]; o = s.p[z]; s.p[z] += z; return Num(struct.unpack_from(FM[t], s.d, o)[0], s.d, o, t)
     def i4(s): return s.num(11).v
     def done(s): return all(s.p[k] == s.lim[k] for k in s.p)
@@ -16,7 +16,7 @@ class KV3:
     def __init__(s, b):
         s.raw = b; s.ver = b[0]; assert b[1:4] == b'3VK' and struct.unpack_from('<I', b, 20)[0] == 1; h = struct.unpack_from('<4I2H6I', b, 28); n1, n4, n8, ntypes, nobj, narr, ut, ct, nblk, nblob, n2, _ = h; assert not nblob, 'con bloques binarios'   # los bloques vacios no guardan datos
         if s.ver == 4:
-            s.bufs = [lz4d(b[72:72+ct], ut)]; B = Buf(s.bufs[0], n1, n2, n4, n8); s.A = s.B = B; ns = B.i4(); p = B.end; s.S = []
+            s.bufs = [lz4d(b[72:72+ct], ut)]; B = Buf(s.bufs[0], n1, n2, n4, n8, al=True); s.A = s.B = B; ns = B.i4(); p = B.end; s.S = []   # v4: los textos empiezan siempre en multiplo de 8, haya o no numeros de 8
             for _ in range(ns): e = s.bufs[0].index(0, p); s.S.append(s.bufs[0][p:e].decode()); p = e+1
             s.t = p; s.tend = B.end+ntypes; s.ol = None; s.tail = b[72+ct:]
         else:

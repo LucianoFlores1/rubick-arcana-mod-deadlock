@@ -57,6 +57,13 @@ def port(name, cp, scale, tag, done):
         if k == 'm_hSnapshot' or (isinstance(v, str) and v.endswith('.vsnap"')): return 'resource:"%s"' % ('particles/rubick_arcana/'+os.path.basename(v.split('"')[1]))
         if isinstance(v, str) and v.startswith('resource:') and v.endswith('.vmdl"'): return f'resource:"{CUBE}"'
         return recolor(k, v, o)
+    # permanentes: nada puede nacer en el punto de enganche (los pies). Cubos y cuadrados de la estela salen de la tela, como el resto
+    if name in SKIN:
+        cpn, old = SKIN[name]; I_ = r['m_Initializers']; i = [x['_class'].strip('"') for x in I_].index(old); I_[i] = {'_class': '"C_INIT_InitSkinnedPositionFromCPSnapshot"', 'm_nSnapshotControlPointNumber': cpn, 'm_bRandom': 'true'}
+        if any('PositionLock' in x['_class'] for x in r['m_Operators']): r['m_Operators'] = [x for x in r['m_Operators'] if 'PositionLock' not in x['_class']]; I_.append({'_class': '"C_INIT_InheritVelocity"', 'm_flVelocityScale': '0.6'})
+    for o in r.get('m_Operators', []):   # radios dentro de operadores generales
+        q = {'"C_OP_ClampScalar"': ('m_nFieldOutput', '3', ('m_flOutputMin', 'm_flOutputMax')), '"C_OP_OscillateScalar"': ('m_nField', '7', ('m_RateMin', 'm_RateMax'))}.get(o.get('_class'))
+        if q and o.get(q[0], q[1]) == '3': o.update({k: mul(o[k], scale) for k in q[2] if k in o})
     if 'm_PreEmissionOperators' in r: r['m_PreEmissionOperators'] = [x for x in r['m_PreEmissionOperators'] if x.get('_class') not in DROP]
     walk(r, f)
     def g(k, v, o): return v
@@ -75,6 +82,7 @@ ADD = {M+'bolt': [('rbck_arc_skeletonking_hellfireblast_trail_cubes', {3: 0}, .5
   M+'ultimate_tether': [('rubick_arc_spell_steal_default_cubes', {}, .5), ('rubick_arc_spell_steal_default_cubes_b', {}, .5), ('rubick_arc_spell_steal_default_squares', {}, .5)],
   M+'ultimate_copied_active': [('rbck_arc_skywrath_mage_mystic_flare_ambient_cubes', {3: 0}, .4)]}
 AMB = 'rubick_arc_ambient_default'
+SKIN = {'rubick_arc_ambient_cubes': ('6', 'C_INIT_CreateFromParentParticles'), 'rubick_arc_ambient_default_trail_squares': ('8', 'C_INIT_CreateWithinSphere')}   # efecto: (nube de puntos, como nacia en Dota)
 # ---- nubes de puntos pegadas a la capa
 def unblock(b):   # compresion por bloques de Valve
     h, = struct.unpack_from('<I', b); n = h & 0x7fffffff
@@ -103,13 +111,13 @@ def kv4(root, tmpl):
         elif isinstance(x, list): T_.append(8); I4.append(len(x)); na += 1; [v(y) for y in x]
         elif isinstance(x, str): T_.append(6); I4.append(-1 if not x else s(x))
         else: T_.append(11); I4.append(x)
-    v(root); tail = b''.join(x.encode()+b'\0' for x in S_)+bytes(T_); body = struct.pack(f'<{len(I4)+1}i', len(S_), *I4)
+    v(root); tail = b''.join(x.encode()+b'\0' for x in S_)+bytes(T_); body = struct.pack(f'<{len(I4)+1}i', len(S_), *I4); body += b'\0'*(-len(body) % 8)   # sin este relleno el juego rechaza el archivo ("Bad KV3 data")
     buf = body+tail+b'\x00\xdd\xee\xff'; c = lz4c(buf); h = bytearray(tmpl[:72]); struct.pack_into('<4I2H4I', h, 28, 0, len(I4)+1, 0, len(tail), no, na, len(buf), len(c), 0, 0); struct.pack_into('<I', h, 64, 0); return bytes(h)+c+tmpl[72+struct.unpack_from('<I', tmpl, 52)[0]:]
 def blocks(x):
     bo, bc = struct.unpack_from('<II', x, 8)
     for i in range(bc): p = 8+bo+12*i; o, s = struct.unpack_from('<II', x, p+4); yield x[p:p+4], x[p+4+o:p+4+o+s]
 if __name__ == '__main__':
-    done = {}; port(AMB, {}, SCALE*.6, '', done); par = {}
+    done = {}; port(AMB, {}, SCALE*.85, '', done); par = {}
     for f, L in ADD.items():
         r = parse(open(f'{FX}/sinclair/{f}.vpcf', encoding='utf8').read()); walk(r, recolor); hd = re.match(r'<!--.*?format:(\S+) -->', open(f'{FX}/sinclair/{f}.vpcf', encoding='utf8').read()).group(1)
         for n, cp, sc in L: r.setdefault('m_Children', []).append({'m_ChildRef': 'resource:"%s"' % port(n, cp, sc, '_'+f.split('magician_')[-1], done)})
