@@ -102,7 +102,7 @@ def write_dmx(template, out, c, ts, TN, RN, check=False):
     d = dm.load(template); ch = {e.name: e for e in d.elements if e.type == 'DmeChannel'}; err = 0
     for b, i in c.idx.items():
         if b == 'root_motion' or b is None or b+'_p' not in ch: continue
-        t, r = TN[:, i]*IN, RN[:, i]
+        t, r = TN[:, i]*IN*(1 if check else SIZE), RN[:, i]   # el avance (root_motion) no se toca: camina y corre igual que siempre
         if c.names[c.par[i]] == 'root_motion': t, r = qrot(CY, t), qmul(CY, r)
         r = r.copy()
         for k in range(1, len(r)):

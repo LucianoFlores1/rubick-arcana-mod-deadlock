@@ -18,7 +18,7 @@ for f in F:
             m = (sk['i'][:, c] == i) & (sk['w'][:, c] > 0)
             if m.any() and L[i]: b = low[mname(L[i]).lower()]; o[m] += sk['w'][m, c, None]*xf(b, 'back')(q[m]); tot[m] += sk['w'][m, c]
     o /= tot[:, None]; dist = np.array([np.linalg.norm(V-p, axis=1).min() for p in o]); names = [MAP[low[mname(s).lower()]] if s else '' for s in L]
-    raw = (o@G.T*IN).astype('<f4').tobytes()+d[12*n:]; snap = struct.pack('<I', len(raw) | 0x80000000)+raw
+    raw = (o@G.T*IN*SIZE).astype('<f4').tobytes()+d[12*n:]; snap = struct.pack('<I', len(raw) | 0x80000000)+raw
     data = kv4({'num_particles': n, 'attributes': [{'name': 'position', 'type': 'float3', 'data_offset': 0, 'data_size': 12*n}, {'name': 'skinning', 'type': 'skinning', 'data_offset': 12*n, 'data_size': 24*n}], 'string_list': names}, tmpl); assert KV3(data).ok
     h = bytearray(x[:16]); h[8:16] = struct.pack('<II', 8, 2); y = h+bytearray(24)   # sin RED2: solo datos y puntos
     for i, (nm, b) in enumerate(((b'DATA', data), (b'SNAP', snap))): y += b'\0'*(-len(y) % 16); struct.pack_into('<4sII', y, 16+12*i, nm, len(y)-(20+12*i), len(b)); y += b

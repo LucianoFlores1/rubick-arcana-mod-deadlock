@@ -67,6 +67,8 @@ i = v.index('_class = "PhysicsShapeList"'); i = v.rindex('{', 0, i); v = v[:i]+'
 if os.path.exists(HERE+'/../assets/ambient.txt'):   # efectos permanentes: ruta|punto de enganche
     gd = ''.join('{ _class = "GenericGameData" name = "" game_class = "particle" game_keys = { name = resource:"%s" attachment_point = "%s" attachment_type = "%s" attachment_offset = null } },\n' % tuple(l.split('|')) for l in open(HERE+'/../assets/ambient.txt').read().split() if l)
     i = v.index('_class = "GameDataList"'); i = v.index('[', v.index('children', i))+1; v = v[:i]+'\n'+gd+v[i:]
+# tamano parejo: malla, huesos, enganches y cajas de golpe juntos; las animaciones llevan el mismo factor (retarget.py)
+i = v.index('_class = "BoneMarkupList"'); i = v.rindex('{', 0, i); v = v[:i]+'{ _class = "ModelModifierList" children = [ { _class = "ModelModifier_ScaleAndMirror" scale = %.4f mirror_x = false mirror_y = false mirror_z = false flip_bone_forward = false swap_left_and_right_bones = false } ] },\n' % SIZE+v[i:]
 open(AD+'/magician.vmdl', 'w', encoding='utf8').write(v)
 r = subprocess.run([tool+'/game/bin/win64/resourcecompiler.exe', '-f', '-i', (AD+'/magician.vmdl').replace('/', '\\')], capture_output=True, text=True, errors='replace', timeout=110).stdout
 print('\n'.join(l for l in r.splitlines() if re.search('compiled,|ERROR|rror:|iggle|loth|nknown', l))[:2500])

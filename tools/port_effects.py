@@ -117,7 +117,7 @@ def blocks(x):
     bo, bc = struct.unpack_from('<II', x, 8)
     for i in range(bc): p = 8+bo+12*i; o, s = struct.unpack_from('<II', x, p+4); yield x[p:p+4], x[p+4+o:p+4+o+s]
 if __name__ == '__main__':
-    done = {}; port(AMB, {}, SCALE*.85, '', done); par = {}
+    done = {}; port(AMB, {}, SCALE*.85*.82, '', done); par = {}   # CAPE_S y SIZE de rubick_map.py
     for f, L in ADD.items():
         r = parse(open(f'{FX}/sinclair/{f}.vpcf', encoding='utf8').read()); walk(r, recolor); hd = re.match(r'<!--.*?format:(\S+) -->', open(f'{FX}/sinclair/{f}.vpcf', encoding='utf8').read()).group(1)
         for n, cp, sc in L: r.setdefault('m_Children', []).append({'m_ChildRef': 'resource:"%s"' % port(n, cp, sc, '_'+f.split('magician_')[-1], done)})

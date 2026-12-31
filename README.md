@@ -6,6 +6,7 @@ Herramientas para armar, a partir de **tus propias copias instaladas** de Dota 2
 - Malla de la arcana ajustada al esqueleto de Sinclair, con 34 huesos nuevos con física (capa, mangas, cintas, faldón, cuello).
 - 83 animaciones: 63 salen de clips de la arcana y 20 son las de Sinclair adaptadas al bastón y la capa (trepar, tirolesa, soga, caídas).
 - El personaje flota: `HOV` y `BOB` en `tools/retarget.py` controlan la altura y el balanceo.
+- Tamaño: `SIZE` en `tools/rubick_map.py` achica todo parejo (malla, huesos, animaciones y capa) sin tocar la velocidad. `port_effects.py` lleva el mismo número para las partículas de la capa.
 - Efectos de la arcana en la capa y sumados a las habilidades; el resto de los efectos de Sinclair, en verde.
 - Sonidos, íconos y retratos.
 
@@ -18,6 +19,8 @@ Herramientas para armar, a partir de **tus propias copias instaladas** de Dota 2
    El efecto permanente de la capa se declara en `assets/ambient.txt`: `particles/rubick_arcana/rubick_arc_ambient_default.vpcf|ability_apply_ground|point_follow`
 6. `build_sounds.py`, `build_ui.py`
 7. `pack_vpk.py`, `verify_pack.py`
+
+El paquete lleva también los materiales originales de Sinclair (clon, rayo, conejo, marca del piso), por si otro mod instalado los cambia.
 
 `preview_model.py` arma un glb con la malla y los clips para mirarlos sin abrir el juego.
 

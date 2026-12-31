@@ -22,6 +22,7 @@ src = MGlb(A_+'/arcana.glb'); sinc = Glb(A_+'/sinclair.glb'); SB, GB = src.bind(
 sb = {k: v[0] for k, v in SB.items()}; gb = {k: v[0] for k, v in GB.items()}
 YS = np.array([0, .19, 1.40, 2.605, 3.49, 4.34, 4.78, 5.45, 7.]); YT = np.array([.081, .163, .735, 1.327, 1.655, 1.971, 2.145, 2.415, 3.05]); ZO = -.225
 # tamano: capa y cuello con la forma original, un poco mas chicos parejo en los tres ejes para que no tapen la mira
+SIZE = .82   # tamano de todo el personaje (malla, huesos y animaciones), parejo y desde el piso. Con 1 tapaba el 41 % de la zona de la mira; asi, casi lo mismo que Sinclair
 CAPE_S, CAPE_P = .85, np.array([0, 1.93, -.22])   # escala de la capa y punto del que cuelga
 def warp(p):
     p = np.asarray(p, float); return np.stack([p[..., 0]*K, np.interp(p[..., 1], YS, YT), p[..., 2]*K+ZO], -1)
